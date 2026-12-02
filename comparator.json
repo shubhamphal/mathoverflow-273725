@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow273725.mathoverflow_273725",
+    "Mathoverflow273725.exists_unbounded_strong_sum_not_max_dissipative",
+    "Mathoverflow273725.strong_sum_max_dissipative_of_rel_bounded"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

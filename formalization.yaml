@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Strong Difference of Skew-Adjoint and Positive Self-Adjoint Operators Failing Maximal Dissipativity (MathOverflow 273725)"
+  description: >-
+    Unconditional, universe-polymorphic Lean 4 negative resolution of
+    MathOverflow question 273725 (posed by Andre Henriques on July 5, 2017;
+    edited February 3, 2020), with companion AMS LaTeX paper in
+    paper/mathoverflow_273725.tex. Constructs an explicit closed-form staggered
+    2 x 2 block counterexample on l^2(N, C) (lifted unitarily to every universe
+    Type u) with unbounded skew-adjoint A (A.adjoint = -A), unbounded positive
+    self-adjoint P (P.adjoint = P >= 0), and common dense core D = A.domain inf
+    P.domain whose strong sum T = (A - P).closure is closable and dissipative
+    yet has one-dimensional deficiency line C v (||v||^2 = 8/3) and fails
+    surjectivity of mu I - T for every mu in C with 0 < mu.re, alongside the
+    classical Kato-Gustafson-Lumer-Phillips relative-bound sufficiency criterion
+    addressing the post's second question.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.FA", "math.SP"]
+  msc2020: ["47B44", "47D06", "47B25", "47A55"]
+
+sources:
+  - title: "A Strong Difference of Skew-Adjoint and Positive Self-Adjoint Operators Failing Maximal Dissipativity"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_273725.tex"
+    relationship: "other"
+    note: "Original negative resolution of MathOverflow 273725 via an explicit staggered 2 x 2 block construction on l^2(N, C) with parameters a_k = 4^(k+1) - 3, d_k = 4^(k+1) - 2, b_k = 2(4^(k+1) - 1), exact one-dimensional deficiency characterization (ran(I - T))^perp = C v (v_{2k} = 2^(-k), v_{2k+1} = i 2^(-k), ||v||^2 = 8/3), and right-half-plane non-surjectivity, paired with a self-contained formalization of the classical relative-bound criterion (after Lumer-Phillips, Gustafson, and Kato), in Lean 4 with companion AMS LaTeX paper (paper/mathoverflow_273725.tex, paper/mathoverflow_273725.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Contraction semigroup on Hilbert space"
+    contributors:
+      - name: "Andre Henriques"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/273725"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/273725"
+    relationship: "background"
+    note: "MathOverflow question 273725 (posed July 5, 2017; edited February 3, 2020; comments by Christian Remling, Andre Henriques, and Bazin noting that dissipativity of T = closure((A - P)|_D) is immediate so the open question is maximal dissipativity), asking whether the strong sum of an unbounded skew-adjoint A and an unbounded positive self-adjoint P sharing D = D(A) cap D(P) as a common dense core is necessarily maximally dissipative, and if not what extra assumptions suffice."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Dissipative operators in a Banach space"
+    authors:
+      - "Gunter Lumer"
+      - "Ralph S. Phillips"
+    type: "paper"
+    location: "Pacific Journal of Mathematics 11 (1961), no. 2, 679-698 (doi:10.2140/pjm.1961.11.679)"
+    relationship: "background"
+    note: "Lumer-Phillips generation theorem characterizing contraction semigroup generators as densely defined maximally dissipative operators."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A perturbation lemma"
+    authors:
+      - "Karl Gustafson"
+    type: "paper"
+    location: "Bulletin of the American Mathematical Society 72 (1966), no. 2, 334-339 (doi:10.1090/S0002-9904-1966-11521-5)"
+    relationship: "background"
+    note: "Classical perturbation criterion for dissipative operators with relative bound strictly less than 1 (alongside Kato 1995 and Engel-Nagel 2000), formalized as the companion theorem strong_sum_max_dissipative_of_rel_bounded."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, universe-polymorphic proof over two fine-grained
+    Mathlib imports (Mathlib.Analysis.InnerProductSpace.LinearPMap and
+    Mathlib.Analysis.InnerProductSpace.l2Space) of (1) mathoverflow_273725,
+    refuting maximal dissipativity of (A - P).closure for skew-adjoint A and
+    positive self-adjoint P sharing D = A.domain inf P.domain as a common dense
+    core, (2) exists_unbounded_strong_sum_not_max_dissipative, establishing
+    genuine unboundedness of both A and P, closability and dissipativity of
+    (A - P).closure, the exact one-dimensional deficiency line C v with
+    ||v||^2 = 8/3, and failure of surjectivity of mu I - T for every mu in C
+    with 0 < mu.re, and (3) the classical positive companion theorem
+    strong_sum_max_dissipative_of_rel_bounded under relative bound a < 1 on D.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing staggered-block operator counterexample discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 45 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 273725; formalized directly over two fine-grained Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the closed-form staggered 2 x 2 block counterexample and boundary-flux mechanism, wrote Mathoverflow273725.lean, and prepared paper/mathoverflow_273725.tex."
+
+fidelity:
+  divergences: >-
+    None. Complex Hilbert spaces are modeled universe-polymorphically as H :
+    Type u with [NormedAddCommGroup H] [InnerProductSpace C H] [CompleteSpace H],
+    partially defined unbounded operators are Mathlib's LinearPMap (H ->l.[C] H)
+    with Hilbert-space adjoint LinearPMap.adjoint and graph closure
+    LinearPMap.closure, skew-adjointness is A.adjoint = -A, positive
+    self-adjointness is P.adjoint = P with 0 <= Re <x, P x>, the common core
+    condition is density of D = A.domain inf P.domain together with
+    (A.domRestrict D).closure = A and (P.domRestrict D).closure = P, and maximal
+    dissipativity is the Lumer-Phillips characterization (Re <x, T x> <= 0 and
+    surjectivity of I - T for T = (A - P).closure). Moreover, both A and P are
+    explicitly proved unbounded in exists_unbounded_strong_sum_not_max_dissipative,
+    and T satisfies dissipativity while failing surjectivity of mu I - T across
+    the entire open right half-plane Re(mu) > 0.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all three exported universe-polymorphic theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent exact Gaussian-rational verification of the block identities, boundary telescoping, and energy-flux conservation law, verbatim fidelity audit against MathOverflow question 273725, and programmatic declaration-level alignment check against paper/mathoverflow_273725.tex."
+
+alignment:
+  namespace: "Mathoverflow273725"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_273725.tex); negative resolution of MathOverflow 273725"
+      lean: "Mathoverflow273725.mathoverflow_273725"
+      module: "Mathoverflow273725"
+      status: "proved"
+      note: "Refutes universal maximal dissipativity of (A - P).closure for skew-adjoint A and positive self-adjoint P sharing D = A.domain inf P.domain as a common dense core, in every type universe u."
+    - source: "Theorem 1.1 (paper/mathoverflow_273725.tex); strengthened unbounded deficiency-one counterexample"
+      lean: "Mathoverflow273725.exists_unbounded_strong_sum_not_max_dissipative"
+      module: "Mathoverflow273725"
+      status: "proved"
+      note: "Exhibits in every type universe u a complex Hilbert space H, unbounded A with A.adjoint = -A, unbounded P with P.adjoint = P >= 0, common dense core D = A.domain inf P.domain, closable dissipative (A - P).closure, exact one-dimensional deficiency line C v with ||v||^2 = 8/3, and non-surjectivity of mu I - T for all 0 < mu.re."
+    - source: "Theorem 1.2 (paper/mathoverflow_273725.tex); classical Kato-Gustafson-Lumer-Phillips relative-bound criterion"
+      lean: "Mathoverflow273725.strong_sum_max_dissipative_of_rel_bounded"
+      module: "Mathoverflow273725"
+      status: "proved"
+      note: "Proves that if P is A-bounded or A is P-bounded on D with relative bound a in [0, 1), then T = (A - P).closure is dissipative and mu I - T is surjective for every mu in C with 0 < mu.re."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 273725 (Andre Henriques, with comments by Christian Remling and Bazin)."

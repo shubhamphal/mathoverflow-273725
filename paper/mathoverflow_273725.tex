@@ -1,0 +1,780 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+
+\title[A Strong Difference Failing Maximal Dissipativity]{A Strong Difference of Skew-Adjoint and Positive\\Self-Adjoint Operators Failing Maximal Dissipativity}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 47B44, 47D06; Secondary 47B25, 47A55}
+\keywords{Maximally dissipative operator, strongly continuous contraction semigroup, Lumer--Phillips theorem, skew-adjoint operator, positive self-adjoint operator, common core, strong sum, relative bound, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+We answer in the negative a 2017 question of Andr\'e Henriques (MathOverflow question 273725): on a
+complex Hilbert space $\cH$, if $A$ is an unbounded skew-adjoint operator ($A^* = -A$), $P$ is an
+unbounded positive self-adjoint operator ($P^* = P$, $\mathrm{Re}\langle x, P x\rangle \ge 0$), and
+$D := \cD(A) \cap \cD(P)$ is a common dense core for both $A$ and $P$, must the strong sum
+$T := \overline{(A - P)|_D}$ be maximally dissipative (and hence generate a strongly continuous
+contraction semigroup)? On $\cH = \ell^2(\N, \C)$ (and in every type universe via unitary lifting),
+we construct an explicit closed-form counterexample in which $P$ is a direct sum of rank-one
+positive semidefinite $2 \times 2$ blocks on the even pairs $\{2k, 2k + 1\}$ and $A$ is a direct
+sum of $0$ on $\{0\}$ and skew-Hermitian $2 \times 2$ blocks on the odd pairs $\{2k + 1, 2k + 2\}$,
+with integer parameters $a_k = 4^{k+1} - 3$, $d_k = 4^{k+1} - 2$, and $b_k = 2(4^{k+1} - 1)$. Both
+$A$ and $P$ are unbounded, $D$ contains all finitely supported sequences and is a common dense core
+for $A$ and $P$, and $T$ is closable and dissipative, yet $(\mathrm{ran}(I - T))^\perp$ is the
+one-dimensional line spanned by $v \in \ell^2(\N, \C)$ with $v_{2k} = 2^{-k}$,
+$v_{2k+1} = i\,2^{-k}$, and $\|v\|^2 = 8/3$, so $\mu I - T$ fails to be surjective for every
+$\mu \in \C$ with $\mathrm{Re}\,\mu > 0$. Addressing the post's companion question, we also record
+and formalize the classical relative-bound criterion (after Lumer--Phillips, Gustafson, and Kato):
+if $P$ is $A$-bounded or $A$ is $P$-bounded on $D$ with relative bound strictly less than~$1$, then
+$T$ is maximally dissipative. All theorems are machine-verified in Lean~4 over two Mathlib imports
+and standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and problem statement}
+Let $\cH$ be a complex Hilbert space with inner product $\langle \cdot, \cdot \rangle$
+conjugate-linear in the first variable and complex-linear in the second. A linear operator
+$T : \cD(T) \subseteq \cH \to \cH$ is \emph{dissipative} if
+$\mathrm{Re}\langle x, T x\rangle \le 0$ for all $x \in \cD(T)$. By the Lumer--Phillips
+theorem~\cite[Theorem~3.1]{LumerPhillips1961} (building on Phillips~\cite[Theorem~1.1.3]{Phillips1959};
+see also Engel and Nagel~\cite[Chapter~II, Theorem~3.15]{EngelNagel2000}), a densely defined linear
+operator $T$ on $\cH$ generates a strongly continuous contraction semigroup $(e^{tT})_{t \ge 0}$ if
+and only if $T$ is closed, dissipative, and \emph{maximally dissipative}, meaning that
+$I - T : \cD(T) \to \cH$ is surjective (equivalently, $\mu I - T$ is surjective for every
+$\mu \in \C$ with $\mathrm{Re}\,\mu > 0$).
+
+Deciding when the algebraic sum of two contraction generators $G_1, G_2$ on
+$D := \cD(G_1) \cap \cD(G_2)$ has a closure $\overline{G_1 + G_2}$ (the \emph{strong sum}) that
+itself generates a contraction semigroup---in which case Trotter's product
+formula~\cite[Theorem~1]{Trotter1959} and Chernoff's theorem~\cite[Chapter~3]{Chernoff1974} recover
+$e^{t\,\overline{G_1 + G_2}}$ as the strong limit of $(e^{t G_1/n} e^{t G_2/n})^n$---is basic to
+operator semigroups and mathematical physics. The regime $G_1 = A$ skew-adjoint ($A^* = -A$) and
+$G_2 = -P$ with $P$ positive self-adjoint ($P^* = P \ge 0$) models advection--diffusion,
+dissipative Schr\"odinger, and effective non-Hermitian Lindblad evolutions
+(cf.\ Nelson~\cite[Section~3]{Nelson1964} and Chernoff~\cite[Chapter~5]{Chernoff1974}). While mere
+density of $D$ permits well-known deficiency pathologies even for sums of self-adjoint operators
+(Chernoff~\cite[Chapter~4]{Chernoff1974}, Reed and Simon~\cite[Section~X.8]{ReedSimon1975},
+Schm\"udgen~\cite[Chapter~13]{Schmuedgen2012}), requiring $D$ to be a \emph{common dense core} for
+both $A$ and $P$ ($\overline{A|_D} = A$ and $\overline{P|_D} = P$) enforces essential
+skew-adjointness of $A|_D$ and essential self-adjointness of $P|_D$, and gives
+$\mathrm{Re}\langle x, (A - P) x\rangle = -\langle x, P x\rangle \le 0$ for all $x \in D$, so
+$(A - P)|_D$ is closable with dissipative closure $T := \overline{(A - P)|_D}$. In July~2017
+(edited February~2020), Andr\'e Henriques~\cite{HenriquesMO273725} posed the following question.
+
+\begin{question}[{Henriques~\cite{HenriquesMO273725}}]\label{q:henriques}
+Let $A$ be an unbounded skew-adjoint operator on a complex Hilbert space $\cH$, and let $P$ be an
+unbounded positive self-adjoint operator on $\cH$. Assume that $D := \cD(A) \cap \cD(P)$ is a
+common dense core for $A$ and $P$, and let $T := \overline{(A - P)|_D}$. Is $T$ necessarily
+maximally dissipative (so that it generates a strongly continuous contraction semigroup on $\cH$)?
+If not, which additional assumptions on $A$ and $P$ guarantee maximal dissipativity?
+\end{question}
+
+Notice that the formal adjoint equation $(I + A + P) v = 0$ admits no nonzero solution
+$v \in \cD(A) \cap \cD(P)$, because taking real parts of $\langle v, (I + A + P) v\rangle = 0$
+yields $\|v\|^2 + \langle v, P v\rangle = 0$ and thus $v = 0$. Any nonzero
+$v \in (\mathrm{ran}(I - T))^\perp = \ker(I - T^*)$ must therefore lie outside
+$\cD(A) \cap \cD(P)$ while still annihilating $u - (A - P) u$ for every $u$ in the common core $D$.
+
+\subsection{Main results}
+We exhibit such a deficiency vector in closed form on $\ell^2(\N, \C)$, resolving the first part of
+Question~\ref{q:henriques} in the negative.
+
+\begin{theorem}[Negative resolution of Question~\ref{q:henriques};
+  \leandecl{exists\_unbounded\_strong\_sum\_not\_max\_dissipative}{1985} and
+  \leandecl{mathoverflow\_273725}{2124}]\label{thm:main}
+There exist a separable complex Hilbert space $\cH$ (concretely $\cH = \ell^2(\N, \C)$, and by
+unitary lifting an isometric copy in every type universe), a densely defined unbounded skew-adjoint
+operator $A$ on $\cH$ ($A^* = -A$), and a densely defined unbounded positive self-adjoint operator
+$P$ on $\cH$ ($P^* = P$ and $\mathrm{Re}\langle x, P x\rangle \ge 0$ for all $x \in \cD(P)$) with:
+\begin{enumerate}
+  \item $D := \cD(A) \cap \cD(P)$ is dense in $\cH$ and satisfies $\overline{A|_D} = A$ and
+    $\overline{P|_D} = P$;
+  \item $A - P$ (with domain $D$) is closable, and $T := \overline{(A - P)|_D}$ satisfies
+    $\mathrm{Re}\langle x, T x\rangle \le 0$ for all $x \in \cD(T)$;
+  \item there exists $v \in \cH \setminus \{0\}$ with $\|v\|^2 = 8/3$ such that, for all $w \in \cH$,
+    \[
+      \bigl(\forall x \in \cD(T),\ \langle w, x - T x\rangle = 0\bigr)
+      \iff w \in \C v;
+    \]
+  \item for every $\mu \in \C$ with $\mathrm{Re}\,\mu > 0$, the map $\mu I - T : \cD(T) \to \cH$ is
+    not surjective; in particular, $I - T$ is not surjective and $T$ is not maximally dissipative.
+\end{enumerate}
+Explicitly, on $\ell^2(\N, \C)$ with standard orthonormal basis $(e_n)_{n \ge 0}$, take
+$a_k := 4^{k+1} - 3$, $d_k := 4^{k+1} - 2$, and $b_k := 2(4^{k+1} - 1)$ ($k \in \N$), let $P$ be
+the maximal $\ell^2$-direct sum over $\mathrm{span}\{e_{2k}, e_{2k+1}\}$ of the rank-one positive
+semidefinite matrices
+\[
+  P_k := \begin{pmatrix} a_k^2 & i a_k d_k \\ -i a_k d_k & d_k^2 \end{pmatrix}
+  = \begin{pmatrix} a_k \\ -i d_k \end{pmatrix}\begin{pmatrix} a_k & i d_k \end{pmatrix},
+\]
+let $A$ be the maximal $\ell^2$-direct sum of $0$ on $\C e_0$ and the skew-Hermitian matrices
+$A_k := \bigl(\begin{smallmatrix} 0 & -i b_k \\ -i b_k & 0 \end{smallmatrix}\bigr)$ on
+$\mathrm{span}\{e_{2k+1}, e_{2k+2}\}$, and define $v_{2k} := 2^{-k}$, $v_{2k+1} := i\,2^{-k}$.
+\end{theorem}
+
+Addressing Henriques's companion question, we also record and formalize a self-contained proof of
+the classical Kato--Gustafson--Lumer--Phillips relative-bound criterion
+(Gustafson~\cite[Theorem~1]{Gustafson1966}, Kato~\cite[Chapter~IX, Theorem~2.7]{Kato1995},
+Okazawa~\cite{Okazawa1975}, Reed and Simon~\cite[Theorem~X.50]{ReedSimon1975}, Engel and
+Nagel~\cite[Chapter~III, Theorem~2.7]{EngelNagel2000}), delineating the exact perturbation regime
+that our counterexample escapes.
+
+\begin{theorem}[{Classical relative-bound criterion~\cite{EngelNagel2000,Gustafson1966,Kato1995,LumerPhillips1961,ReedSimon1975};
+  \leandecl{strong\_sum\_max\_dissipative\_of\_rel\_bounded}{1488}}]\label{thm:relbound}
+Let $\cH$ be a complex Hilbert space, let $A$ and $P$ be densely defined linear operators on $\cH$
+with $A^* = -A$, $P^* = P$, and $\mathrm{Re}\langle x, P x\rangle \ge 0$ on $\cD(P)$, and let
+$D := \cD(A) \cap \cD(P)$ be dense with $\overline{A|_D} = A$ and $\overline{P|_D} = P$. If there
+exist $0 \le a < 1$ and $b \ge 0$ such that either $\|P x\| \le a\|A x\| + b\|x\|$ for all
+$x \in D$ or $\|A x\| \le a\|P x\| + b\|x\|$ for all $x \in D$, then $T := \overline{(A - P)|_D}$
+is dissipative and $\mu I - T : \cD(T) \to \cH$ is surjective for every $\mu \in \C$ with
+$\mathrm{Re}\,\mu > 0$.
+\end{theorem}
+
+\subsection{Mechanism of the counterexample}
+The even partition $\{0, 1\}, \{2, 3\}, \dots$ for $P$ and the odd partition
+$\{0\}, \{1, 2\}, \{3, 4\}, \dots$ for $A$ each yield maximal orthogonal direct sums that are
+immediately self-adjoint and skew-adjoint, with finitely supported sequences forming a common core
+because even prefix truncations commute with $P$ and odd prefix truncations commute with $A$. Yet
+every prefix $\{0, \dots, 2M + 1\}$ keeps $P_0, \dots, P_M$ and $A_0, \dots, A_{M-1}$ intact while
+severing $A_M$ across $\{2M + 1, 2M + 2\}$. For a formal solution of
+$(I + A_{\mathrm{raw}} + P_{\mathrm{raw}}) v = 0$, taking the real part of the pairing with $v$ on
+$\{0, \dots, 2M + 1\}$ gives the exact flux identity
+\begin{equation}\label{eq:flux}
+  \sum_{n=0}^{2M + 1} |v_n|^2 + \sum_{k=0}^{M} |a_k v_{2k} + i d_k v_{2k+1}|^2
+  = \mathrm{Re}\bigl(i b_M \overline{v_{2M+1}} v_{2M+2}\bigr),
+\end{equation}
+whose right-hand side equals $\frac{1}{2} b_M 4^{-M} \to 4$ for $v_{2k} = 2^{-k}$,
+$v_{2k+1} = i\,2^{-k}$, and $b_M = 2(4^{M+1} - 1)$. Conversely, pairing $v$ against
+$u - (A - P) u$ for $u \in D$ over $\{0, \dots, 2M + 1\}$ leaves only
+$-\overline{v_{2M+1}}(A u)_{2M+1} + \overline{v_{2M+2}}(A u)_{2M+2}$, where $b_M$ is already
+absorbed into $A u \in \ell^2$ and $|v_{2M+1}|, |v_{2M+2}| \le 2^{-M} \to 0$. Choosing the
+near-null offset $d_k - a_k = 1$ yields $P_k(1, i)^{\mathsf{T}} = (-a_k, i d_k)^{\mathsf{T}}$,
+turning $(I + A_{\mathrm{raw}} + P_{\mathrm{raw}}) v = 0$ into the recurrence $a_0 = 1$,
+$d_k = a_k + 1$, $b_k = 2(d_k + 1)$, $a_{k+1} = 2 b_k + 1$, solved explicitly by
+$a_k = 4^{k+1} - 3$, $d_k = 4^{k+1} - 2$, $b_k = 2(4^{k+1} - 1)$. Here $(A_{\mathrm{raw}} v)_n$ and
+$(P_{\mathrm{raw}} v)_n$ each grow like $2^k$ (so $v \notin \cD(A) \cup \cD(P)$), while their sum
+is $-v_n \in \ell^2$.
+
+\section{Dissipative Operators and Right-Half-Plane Stability}\label{sec:general}
+
+Throughout, a partially defined linear operator $S$ on a complex Hilbert space $\cH$ is a linear
+map $S : \cD(S) \to \cH$ on a subspace $\cD(S) \subseteq \cH$ with graph
+$\cG(S) := \{(x, S x) : x \in \cD(S)\}$. It is \emph{closed} if $\cG(S)$ is closed, and
+\emph{closable} if $\overline{\cG(S)}$ is the graph of an operator $\overline{S}$ (i.e.,
+$(0, w) \in \overline{\cG(S)} \implies w = 0$). When $\cD(S)$ is dense, the adjoint $S^*$ has
+domain $\{y \in \cH : \exists z \in \cH,\ \forall x \in \cD(S),\ \langle z, x\rangle =
+\langle y, S x\rangle\}$ with $S^* y = z$.
+
+\begin{lemma}[{Closability~\cite[Theorem~3.3]{LumerPhillips1961};
+  \leandecl{closable\_and\_dissipative\_of\_dissipative}{55}}]\label{lem:closable}
+Every densely defined dissipative operator $S$ on a complex inner product space $\cH$ is closable,
+and $\mathrm{Re}\langle x, \overline{S} x\rangle \le 0$ for all $x \in \cD(\overline{S})$.
+\end{lemma}
+
+\begin{proof}
+The set $\mathcal{C} := \{(p_1, p_2) \in \cH \times \cH : \mathrm{Re}\langle p_1, p_2\rangle \le 0\}$
+is closed and contains $\cG(S)$, hence contains $\overline{\cG(S)}$. If
+$(0, w) \in \overline{\cG(S)}$, then for every $u \in \cD(S)$ and $t > 0$ we have
+$(t u, w + t S u) \in \overline{\cG(S)} \subseteq \mathcal{C}$, so
+$0 \ge \mathrm{Re}\langle t u, w + t S u\rangle = t\bigl(\mathrm{Re}\langle u, w\rangle +
+t\,\mathrm{Re}\langle u, S u\rangle\bigr)$. Dividing by $t$ and letting $t \downarrow 0$ gives
+$\mathrm{Re}\langle u, w\rangle \le 0$; substituting $-u$, $i u$, and $-i u$ yields
+$\langle u, w\rangle = 0$ for all $u \in \cD(S)$, and density of $\cD(S)$ gives $w = 0$. Finally,
+$\cG(\overline{S}) = \overline{\cG(S)} \subseteq \mathcal{C}$ implies dissipativity of
+$\overline{S}$.
+\end{proof}
+
+\begin{lemma}[Coercivity and dissipativity of $A - P$;
+  \leandecl{re\_mul\_norm\_le\_of\_dissipative}{129} and
+  \leandecl{diff\_dissipative}{1052}]\label{lem:coercive}
+\leavevmode
+\begin{enumerate}
+  \item If $T$ is dissipative on $\cH$, then $(\mathrm{Re}\,\mu)\|x\| \le \|\mu x - T x\|$ for all
+    $\mu \in \C$ and $x \in \cD(T)$.
+  \item If $A$ is densely defined with $A^* = -A$ and $\mathrm{Re}\langle x, P x\rangle \ge 0$ on
+    $\cD(P)$, then $\mathrm{Re}\langle x, (A - P) x\rangle \le 0$ for all
+    $x \in \cD(A - P) = \cD(A) \cap \cD(P)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1) with $x \ne 0$, Cauchy--Schwarz gives $(\mathrm{Re}\,\mu)\|x\|^2 \le
+(\mathrm{Re}\,\mu)\|x\|^2 - \mathrm{Re}\langle x, T x\rangle =
+\mathrm{Re}\langle x, \mu x - T x\rangle \le \|x\|\|\mu x - T x\|$; divide by $\|x\|$. For~(2),
+$A^* = -A$ yields $\langle x, A x\rangle = \langle A^* x, x\rangle = -\langle A x, x\rangle =
+-\overline{\langle x, A x\rangle}$, so $\mathrm{Re}\langle x, A x\rangle = 0$ and
+$\mathrm{Re}\langle x, (A - P) x\rangle = -\mathrm{Re}\langle x, P x\rangle \le 0$.
+\end{proof}
+
+\begin{proposition}[Stability of surjectivity on $\{\mathrm{Re}\,\mu > 0\}$;
+  \leandecl{surjective\_ball\_of\_surjective\_dissipative}{153} and
+  \leandecl{surjective\_right\_half\_plane\_iff}{224}]\label{prop:stability}
+Let $T$ be a dissipative operator on a complex Hilbert space $\cH$.
+\begin{enumerate}
+  \item If $\mathrm{Re}\,\mu_0 > 0$ and $\mu_0 I - T : \cD(T) \to \cH$ is surjective, then
+    $\mu I - T$ is surjective for every $\mu \in \C$ with $|\mu - \mu_0| < \mathrm{Re}\,\mu_0$.
+  \item For any $\mu_1, \mu_2 \in \C$ with $\mathrm{Re}\,\mu_1 > 0$ and $\mathrm{Re}\,\mu_2 > 0$,
+    $\mu_1 I - T$ is surjective if and only if $\mu_2 I - T$ is surjective.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) By Lemma~\ref{lem:coercive}(1), a right inverse $R : \cH \to \cD(T)$ with
+$\mu_0 R z - T(R z) = z$ satisfies $(\mathrm{Re}\,\mu_0)\|R z_1 - R z_2\| \le \|z_1 - z_2\|$. For
+fixed $y \in \cH$, the map $F(z) := y - (\mu - \mu_0) R z$ is $q$-Lipschitz with
+$q := |\mu - \mu_0|/\mathrm{Re}\,\mu_0 \in [0, 1)$, so $z_n := F^n(0)$ satisfies
+$\|z_{n+1} - z_n\| \le q^n\|z_1 - z_0\|$ and converges in $\cH$ to a fixed point $z_\infty = F(z_\infty)$.
+Setting $x := R z_\infty \in \cD(T)$ gives $\mu x - T x = z_\infty + (\mu - \mu_0) R z_\infty = y$.
+
+(2) Suppose $\alpha, \beta \in \C$ have positive real parts and $\alpha I - T$ is surjective. For
+any $r > 0$ and $s_1, s_2 \in \R$, choosing $N > 2|s_2 - s_1|/r$ and stepping along
+$\gamma_k := r + i\bigl(s_1 + \frac{k}{N+1}(s_2 - s_1)\bigr)$ ($0 \le k \le N + 1$) applies~(1)
+$N + 1$ times to transfer surjectivity from $(r + i s_1) I - T$ to $(r + i s_2) I - T$. Along
+$(0, \infty)$, induction via~(1) transfers surjectivity from $r I - T$ to both $(3/2)^k r I - T$
+and $(2/3)^k r I - T$ for all $k \in \N$. Shift vertically from $\alpha$ to
+$r_0 := \mathrm{Re}\,\alpha$. If $r_0 \le \mathrm{Re}\,\beta$, take the least $m \ge 1$ with
+$\mathrm{Re}\,\beta < (3/2)^m r_0$ and put $n := m - 1$, so $|\mathrm{Re}\,\beta - (3/2)^n r_0| <
+\frac{1}{2}(3/2)^n r_0 < (3/2)^n r_0$; if $\mathrm{Re}\,\beta < r_0$, take the least $m \ge 1$
+with $(2/3)^m r_0 < \mathrm{Re}\,\beta$ and put $n := m - 1$, so $|\mathrm{Re}\,\beta - (2/3)^n r_0|
+< \frac{1}{3}(2/3)^n r_0 < (2/3)^n r_0$. In either case~(1) gives surjectivity at
+$\mathrm{Re}\,\beta$, and a second vertical shift reaches $\beta$.
+\end{proof}
+
+\begin{lemma}[Unitary transport]\label{lem:unitary}
+Let $U : \cH \to \cK$ be a surjective $\C$-linear isometry between complex Hilbert spaces, and for
+each partially defined operator $T$ on $\cH$ define $U T U^{-1}$ on $U(\cD(T))$ by
+$U x \mapsto U(T x)$ (\leandecl{conjPMap}{352}, \leandecl{conjPMap\_apply}{369}). Then:
+\begin{enumerate}
+  \item $U(-T)U^{-1} = -(U T U^{-1})$ (\leandecl{conjPMap\_neg}{379}),
+    $U(A - P)U^{-1} = U A U^{-1} - U P U^{-1}$ (\leandecl{conjPMap\_sub}{389}), and
+    $U(T|_D)U^{-1} = (U T U^{-1})|_{U(D)}$ (\leandecl{conjPMap\_domRestrict}{408});
+  \item if $\cD(T)$ is dense, $(U T U^{-1})^* = U T^* U^{-1}$ (\leandecl{conjPMap\_adjoint}{424});
+  \item if $T$ is closable, $U T U^{-1}$ is closable with
+    $\overline{U T U^{-1}} = U \overline{T} U^{-1}$ (\leandecl{conjPMap\_closure}{453}).
+\end{enumerate}
+In particular, every Hilbert space $\cH$ admits an isometric universe lift
+\leandecl{uliftHilbert}{482} preserving all hypotheses and conclusions of Theorem~\ref{thm:main}.
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows from bijectivity and linearity of $U$
+(\leandecl{linearPMap\_eq\_of\_le\_of\_domain\_le}{375}). Part~(2) holds because $U$ preserves
+density and inner products, identifying $\langle z, U x\rangle = \langle y, U T x\rangle$ with
+$\langle U^{-1} z, x\rangle = \langle U^{-1} y, T x\rangle$. Part~(3) holds because the
+homeomorphism $U \times U$ maps $\cG(T)$ to $\cG(U T U^{-1})$, hence $\overline{\cG(T)} =
+\cG(\overline{T})$ to $\overline{\cG(U T U^{-1})}$.
+\end{proof}
+
+\section{The Staggered \texorpdfstring{$2 \times 2$}{2 x 2} Block Operators on \texorpdfstring{$\ell^2(\N, \C)$}{l2(N, C)}}\label{sec:blocks}
+
+Set $\cH_2 := \ell^2(\N, \C)$ (\leandecl{H2}{517}) with inner product
+$\langle x, y\rangle = \sum_{n=0}^\infty \overline{x_n}\,y_n = \lim_{N \to \infty}
+\sum_{n=0}^{N-1} \overline{x_n}\,y_n$ (\leandecl{inner\_H2\_tendsto\_range}{746}) and standard
+orthonormal basis $(e_n)_{n \ge 0}$, satisfying $\langle e_n, y\rangle = y_n$
+(\leandecl{inner\_single\_left}{752}), $\langle x, e_n\rangle = \overline{x_n}$
+(\leandecl{inner\_single\_right}{760}), and $|x_n| \le \|x\|$. For each $k \in \N$, define
+(\leandecl{aCoeff}{519}, \leandecl{dCoeff}{521}, \leandecl{bCoeff}{523})
+\begin{equation}\label{eq:coeffs}
+  a_k := 4^{k+1} - 3, \qquad d_k := 4^{k+1} - 2, \qquad b_k := 2\bigl(4^{k+1} - 1\bigr),
+\end{equation}
+illustrated for $k \in \{0, 1, 2\}$ in Table~\ref{tab:coeffs}.
+
+\begin{table}[ht]
+\centering
+\caption{First three staggered-block parameters and deficiency coordinates.}\label{tab:coeffs}
+\small
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$k$ & $a_k$ & $d_k$ & $b_k$ & $a_k^2$ & $a_k d_k$ & $d_k^2$ & $v_{2k}$ & $v_{2k+1}$ \\
+\midrule
+$0$ & $1$ & $2$ & $6$ & $1$ & $2$ & $4$ & $1$ & $i$ \\
+$1$ & $13$ & $14$ & $30$ & $169$ & $182$ & $196$ & $1/2$ & $i/2$ \\
+$2$ & $61$ & $62$ & $126$ & $3721$ & $3782$ & $3844$ & $1/4$ & $i/4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lemma}[Coefficient identities; \leandecl{coeff\_identities}{525}]\label{lem:coeffs}
+For every $k \in \N$: \textup{(1)}~$1 + a_0^2 - a_0 d_0 = 0$;
+\textup{(2)}~$2(1 + d_k^2 - a_k d_k) = b_k$;
+\textup{(3)}~$2 b_k + 1 + a_{k+1}^2 - a_{k+1} d_{k+1} = 0$; and
+\textup{(4)}~$a_k > 0$, $d_k > 0$, $b_k > 0$.
+\end{lemma}
+
+\begin{proof}
+Put $q := 4^{k+1} \ge 4$. Then $a_k = q - 3 \ge 1$, $d_k = q - 2 \ge 2$, $b_k = 2(q - 1) \ge 6$,
+and $d_k - a_k = 1$, whence $1 + a_0(a_0 - d_0) = 1 - 1 = 0$,
+$2(1 + d_k(d_k - a_k)) = 2(q - 1) = b_k$, and
+$2 b_k + 1 + a_{k+1}(a_{k+1} - d_{k+1}) = 4(q - 1) + 1 - (4q - 3) = 0$.
+\end{proof}
+
+For $x : \N \to \C$ and $k \in \N$, put $z_k(x) := a_k x_{2k} + i d_k x_{2k+1}$
+(\leandecl{zBlock}{538}) and define the $\C$-linear formal maps $P_{\mathrm{raw}}, A_{\mathrm{raw}} : \C^{\N} \to \C^{\N}$
+(\leandecl{rawP}{541}, \leandecl{rawA}{545}) by
+\begin{alignat}{3}
+  (P_{\mathrm{raw}} x)_{2k} &:= a_k z_k(x), &\quad
+  (P_{\mathrm{raw}} x)_{2k+1} &:= -i d_k z_k(x), && \label{eq:rawP}\\
+  (A_{\mathrm{raw}} x)_0 &:= 0, &\quad
+  (A_{\mathrm{raw}} x)_{2k+1} &:= -i b_k x_{2k+2}, &\quad
+  (A_{\mathrm{raw}} x)_{2k+2} &:= -i b_k x_{2k+1}. \label{eq:rawA}
+\end{alignat}
+Equivalently, $(A_{\mathrm{raw}} x)_{m+1} = -i b_{\lfloor m/2 \rfloor} x_{p(m)}$ where
+$p(m) := m + 2$ for even $m$ and $p(m) := m$ for odd $m$.
+
+\begin{lemma}[Block inner-product identities;
+  \leandecl{rawP\_block\_inner}{589} and \leandecl{rawA\_block\_inner}{606}]\label{lem:block-ip}
+For all sequences $x, y : \N \to \C$ and every $k \in \N$:
+\begin{align*}
+  \overline{x_{2k}}\,(P_{\mathrm{raw}} y)_{2k}
+    + \overline{x_{2k+1}}\,(P_{\mathrm{raw}} y)_{2k+1}
+  &= \overline{z_k(x)}\,z_k(y)
+  = \overline{(P_{\mathrm{raw}} x)_{2k}}\,y_{2k}
+    + \overline{(P_{\mathrm{raw}} x)_{2k+1}}\,y_{2k+1},\\
+  \overline{x_{2k+1}}\,(A_{\mathrm{raw}} y)_{2k+1}
+    + \overline{x_{2k+2}}\,(A_{\mathrm{raw}} y)_{2k+2}
+  &= -\Bigl(\overline{(A_{\mathrm{raw}} x)_{2k+1}}\,y_{2k+1}
+    + \overline{(A_{\mathrm{raw}} x)_{2k+2}}\,y_{2k+2}\Bigr).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Since $a_k, d_k, b_k \in \R$ and $\overline{i} = -i$, we have
+$\overline{x_{2k}}\,a_k z_k(y) + \overline{x_{2k+1}}(-i d_k) z_k(y) = \overline{z_k(x)}\,z_k(y)$ and
+$\overline{a_k z_k(x)}\,y_{2k} + \overline{-i d_k z_k(x)}\,y_{2k+1} = \overline{z_k(x)}\,z_k(y)$, while
+$\overline{x_{2k+1}}(-i b_k y_{2k+2}) + \overline{x_{2k+2}}(-i b_k y_{2k+1}) =
+-i b_k(\overline{x_{2k+1}} y_{2k+2} + \overline{x_{2k+2}} y_{2k+1}) =
+-\bigl(\overline{-i b_k x_{2k+2}}\,y_{2k+1} + \overline{-i b_k x_{2k+1}}\,y_{2k+2}\bigr)$.
+\end{proof}
+
+Let $P$ and $A$ be the maximal $\ell^2$-realizations of $P_{\mathrm{raw}}$ and $A_{\mathrm{raw}}$ on
+$\cH_2$ (\leandecl{opP}{669}, \leandecl{opA}{689}):
+\[
+  \cD(P) := \{x \in \cH_2 : P_{\mathrm{raw}} x \in \ell^2\},\; P x := P_{\mathrm{raw}} x;
+  \quad
+  \cD(A) := \{x \in \cH_2 : A_{\mathrm{raw}} x \in \ell^2\},\; A x := A_{\mathrm{raw}} x,
+\]
+and set $D := \cD(A) \cap \cD(P)$. For each $M \in \N$, define the prefix truncation
+$\Pi_M : \cH_2 \to \cH_2$ by $(\Pi_M x)_n := x_n$ for $n < M$ and $0$ for $n \ge M$
+(\leandecl{truncSeq}{621}, \leandecl{truncLp}{624}).
+
+\begin{lemma}[Truncations and density]\label{lem:trunc}
+For every $x \in \cH_2$ and all $M, N \in \N$:
+\begin{enumerate}
+  \item $\|\Pi_M x - x\| \to 0$ as $M \to \infty$ (\leandecl{tendsto\_truncLp}{627});
+  \item $\Pi_M x \in D$ (\leandecl{truncLp\_mem\_core}{708}) and $c e_n \in D$ for all
+    $n \in \N$, $c \in \C$ (\leandecl{single\_mem\_core}{724}), so $D$, $\cD(A)$, and $\cD(P)$ are
+    dense in $\cH_2$ (\leandecl{dense\_core}{736}, \leandecl{dense\_opA}{740},
+    \leandecl{dense\_opP}{743});
+  \item even and odd commutation: $P_{\mathrm{raw}}(\Pi_{2N} x) = \Pi_{2N}(P_{\mathrm{raw}} x)$
+    (\leandecl{rawP\_trunc\_even}{643}) and
+    $A_{\mathrm{raw}}(\Pi_{2N+1} x) = \Pi_{2N+1}(A_{\mathrm{raw}} x)$
+    (\leandecl{rawA\_trunc\_odd}{654}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is convergence of the partial sums $\Pi_M x = \sum_{n < M} x_n e_n$ in $\ell^2$. For~(2),
+$A_{\mathrm{raw}}(\Pi_M x)$ vanishes for $n \ge M + 2$ and $P_{\mathrm{raw}}(\Pi_M x)$ vanishes for
+$n \ge 2M + 2$, so both belong to $\ell^2$; moreover $c e_n = \Pi_{n+1}(c e_n) \in D$, and~(1)
+implies density. Part~(3) holds because each even pair $\{2k, 2k + 1\}$ is either contained in or
+disjoint from $\{0, \dots, 2N - 1\}$, while $\{0\}$ and each odd pair $\{2k + 1, 2k + 2\}$ are
+either contained in or disjoint from $\{0, \dots, 2N\}$.
+\end{proof}
+
+\begin{proposition}[Adjoints, unboundedness, and common dense core]\label{prop:ops}
+On $\cH_2 = \ell^2(\N, \C)$:
+\begin{enumerate}
+  \item $P$ is positive and self-adjoint: $\mathrm{Re}\langle x, P x\rangle \ge 0$ on $\cD(P)$
+    (\leandecl{opP\_nonneg}{784}) and $P^* = P$ (\leandecl{opP\_selfAdjoint}{806});
+  \item $A$ is skew-adjoint: $A^* = -A$ (\leandecl{opA\_skewAdjoint}{861});
+  \item both $A$ and $P$ are unbounded (\leandecl{opA\_unbounded}{935},
+    \leandecl{opP\_unbounded}{958});
+  \item $D = \cD(A) \cap \cD(P)$ is a common dense core: $\overline{P|_D} = P$
+    (\leandecl{opP\_core}{982}) and $\overline{A|_D} = A$ (\leandecl{opA\_core}{1012}).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Regrouping $\{0, \dots, 2N - 1\}$ into even pairs (\leandecl{sum\_range\_two\_mul}{764}) and
+applying Lemma~\ref{lem:block-ip} gives
+\[
+  \sum_{n=0}^{2N - 1} \overline{x_n}\,(P y)_n
+  = \sum_{k=0}^{N - 1} \overline{z_k(x)}\,z_k(y)
+  = \sum_{n=0}^{2N - 1} \overline{(P x)_n}\,y_n
+\]
+for all $x, y \in \cD(P)$. Letting $N \to \infty$ gives $\mathrm{Re}\langle x, P x\rangle =
+\sum_{k=0}^\infty |z_k(x)|^2 \ge 0$ (for $y = x$) and $\langle P x, y\rangle = \langle x, P y\rangle$
+(so $P \subseteq P^*$). Conversely, if $y \in \cD(P^*)$ with $w := P^* y \in \cH_2$, then for each
+$n \in \N$ with $k := \lfloor n/2 \rfloor$ we have $e_n \in \cD(P)$, $\mathrm{supp}(P e_n) \subseteq
+\{2k, 2k + 1\}$, and $\overline{w_n} = \langle w, e_n\rangle = \langle y, P e_n\rangle =
+\overline{(P_{\mathrm{raw}} y)_n}$ by Lemma~\ref{lem:block-ip}, whence $P_{\mathrm{raw}} y = w \in
+\cH_2$ and $P^* = P$.
+
+(2) Regrouping $\{0, \dots, 2N\}$ into $\{0\}$ and the odd pairs $\{2k + 1, 2k + 2\}$
+(\leandecl{sum\_range\_two\_mul\_succ}{773}) and letting $N \to \infty$ via Lemma~\ref{lem:block-ip}
+gives $\langle A x, y\rangle = \langle x, (-A) y\rangle$ for $x, y \in \cD(A)$, so
+$-A \subseteq A^*$. Conversely, if $y \in \cD(A^*)$ with $w := A^* y \in \cH_2$, then $A e_0 = 0$
+gives $\overline{w_0} = 0 = \overline{-(A_{\mathrm{raw}} y)_0}$, and for $m \ge 0$ we have
+$A e_{m+1} = -i b_{\lfloor m/2 \rfloor} e_{p(m)}$, giving $\overline{w_{m+1}} =
+\langle y, -i b_{\lfloor m/2 \rfloor} e_{p(m)}\rangle = -i b_{\lfloor m/2 \rfloor}
+\overline{y_{p(m)}} = \overline{-(A_{\mathrm{raw}} y)_{m+1}}$. Hence $A_{\mathrm{raw}} y = -w \in
+\cH_2$ and $A^* = -A$.
+
+(3) For every $k \in \N$, $\|e_{2k+1}\| = \|e_{2k}\| = 1$, while
+$\|A e_{2k+1}\| \ge |(A e_{2k+1})_{2k+2}| = b_k = 2(4^{k+1} - 1) \ge 2k + 2$ and
+$\|P e_{2k}\| \ge |(P e_{2k})_{2k}| = a_k^2 = (4^{k+1} - 3)^2 \ge (k + 1)^2$, ruling out any uniform
+bound $\|A x\| \le C\|x\|$ or $\|P x\| \le C\|x\|$.
+
+(4) Since $P = P^*$ and $-A = A^*$ are closed, both $P$ and $A$ are closed, giving
+$\overline{P|_D} \subseteq P$ and $\overline{A|_D} \subseteq A$. Conversely, for $u \in \cD(P)$,
+Lemma~\ref{lem:trunc} gives $\Pi_{2N} u \in D$ and $(\Pi_{2N} u, P(\Pi_{2N} u)) =
+(\Pi_{2N} u, \Pi_{2N}(P u)) \to (u, P u)$ as $N \to \infty$, so $P \subseteq \overline{P|_D}$. For
+$u \in \cD(A)$, $\Pi_{2N+1} u \in D$ and $(\Pi_{2N+1} u, A(\Pi_{2N+1} u)) =
+(\Pi_{2N+1} u, \Pi_{2N+1}(A u)) \to (u, A u)$, so $A \subseteq \overline{A|_D}$.
+\end{proof}
+
+\section{The Deficiency Line and Proof of Theorem~\ref{thm:main}}\label{sec:deficiency}
+
+Define $v = (v_n)_{n \ge 0} : \N \to \C$ by $v_{2k} := 2^{-k}$ and $v_{2k+1} := i\,2^{-k}$
+(\leandecl{defSeq}{1075}, \leandecl{defSeq\_even}{1078}, \leandecl{defSeq\_odd}{1080}).
+
+\begin{lemma}[Norm and formal adjoint kernel]\label{lem:kernel}
+\leavevmode
+\begin{enumerate}
+  \item The sequence $v$ defines a nonzero vector in $\cH_2$ (\leandecl{defVec}{1117},
+    \leandecl{defVec\_ne\_zero}{1119}) with $\|v\|^2 = 8/3$ (\leandecl{defVec\_norm\_sq}{1124}).
+  \item For every $n \in \N$, $v_n + (A_{\mathrm{raw}} v)_n + (P_{\mathrm{raw}} v)_n = 0$
+    (\leandecl{defSeq\_formal\_kernel}{1161}). Conversely, every sequence $w : \N \to \C$ satisfying
+    $w_n + (A_{\mathrm{raw}} w)_n + (P_{\mathrm{raw}} w)_n = 0$ for all $n \in \N$ satisfies
+    $w_n = w_0 v_n$ for all $n \in \N$ (\leandecl{eq\_smul\_defSeq\_of\_formal\_kernel}{1217}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $|v_{2k}|^2 = |v_{2k+1}|^2 = 4^{-k}$, we have
+$\sum_{n=0}^{2N - 1} |v_n|^2 = 2\sum_{k=0}^{N - 1} 4^{-k} \to 2/(1 - 1/4) = 8/3$, and $v_0 = 1 \ne 0$.
+
+(2) For all $k \ge 0$, $z_k(v) = a_k 2^{-k} + i d_k(i\,2^{-k}) = (a_k - d_k) 2^{-k}$. By
+Lemma~\ref{lem:coeffs}(1)--(3):
+\begin{align*}
+  v_0 + (A_{\mathrm{raw}} v)_0 + (P_{\mathrm{raw}} v)_0
+  &= 1 + 0 + a_0(a_0 - d_0) = 1 + a_0^2 - a_0 d_0 = 0,\\
+  v_{2m+2} + (A_{\mathrm{raw}} v)_{2m+2} + (P_{\mathrm{raw}} v)_{2m+2}
+  &= 2^{-(m+1)}\bigl(1 + 2 b_m + a_{m+1}^2 - a_{m+1} d_{m+1}\bigr) = 0,\\
+  v_{2k+1} + (A_{\mathrm{raw}} v)_{2k+1} + (P_{\mathrm{raw}} v)_{2k+1}
+  &= \tfrac{1}{2}\,i\,2^{-k}\bigl(2(1 + d_k^2 - a_k d_k) - b_k\bigr) = 0.
+\end{align*}
+For uniqueness, $\widetilde{w} := w - w_0 v$ satisfies the same homogeneous equation with
+$\widetilde{w}_0 = 0$. By strong induction, if $\widetilde{w}_j = 0$ for $j \le 2k$, the index-$2k$
+equation simplifies to $i a_k d_k \widetilde{w}_{2k+1} = 0$, giving $\widetilde{w}_{2k+1} = 0$ since
+$a_k, d_k > 0$; then the index-$(2k + 1)$ equation simplifies to
+$-i b_k \widetilde{w}_{2k+2} = 0$, giving $\widetilde{w}_{2k+2} = 0$ since $b_k > 0$.
+\end{proof}
+
+\begin{lemma}[Boundary telescoping; \leandecl{partial\_sum\_boundary}{1271}]\label{lem:boundary}
+For every sequence $u : \N \to \C$ and every $M \in \N$,
+\begin{equation}\label{eq:boundary}
+  \sum_{n=0}^{2M + 1} \overline{v_n}\,\bigl(u_n - (A_{\mathrm{raw}} u)_n
+    + (P_{\mathrm{raw}} u)_n\bigr)
+  = -\overline{v_{2M+1}}\,(A_{\mathrm{raw}} u)_{2M+1}
+    + \overline{v_{2M+2}}\,(A_{\mathrm{raw}} u)_{2M+2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Summing Lemma~\ref{lem:block-ip} over the $M + 1$ complete even blocks $\{2k, 2k + 1\}$
+($0 \le k \le M$) yields
+$\sum_{n=0}^{2M+1} \overline{v_n}(P_{\mathrm{raw}} u)_n =
+\sum_{n=0}^{2M+1} \overline{(P_{\mathrm{raw}} v)_n}\,u_n$. Separating $n = 2M + 1$ and summing
+Lemma~\ref{lem:block-ip} over the $M$ complete odd blocks $\{2k + 1, 2k + 2\}$ ($0 \le k < M$) with
+$(A_{\mathrm{raw}} u)_0 = (A_{\mathrm{raw}} v)_0 = 0$ gives
+\[
+  \sum_{n=0}^{2M + 1} \overline{v_n}\,(A_{\mathrm{raw}} u)_n
+  = -\sum_{n=0}^{2M + 1} \overline{(A_{\mathrm{raw}} v)_n}\,u_n
+    + \overline{(A_{\mathrm{raw}} v)_{2M+1}}\,u_{2M+1}
+    + \overline{v_{2M+1}}\,(A_{\mathrm{raw}} u)_{2M+1}.
+\]
+Because $\overline{(A_{\mathrm{raw}} v)_{2M+1}}\,u_{2M+1} = i b_M \overline{v_{2M+2}}\,u_{2M+1} =
+-\overline{v_{2M+2}}\,(A_{\mathrm{raw}} u)_{2M+2}$, combining these sums writes the left-hand side
+of \eqref{eq:boundary} as
+$\sum_{n=0}^{2M+1} \overline{v_n + (A_{\mathrm{raw}} v)_n + (P_{\mathrm{raw}} v)_n}\,u_n$ plus the
+right-hand side of \eqref{eq:boundary}, and the sum vanishes identically by Lemma~\ref{lem:kernel}(2).
+\end{proof}
+
+\begin{proposition}[Exact deficiency line of $T = \overline{A - P}$;
+  \leandecl{defVec\_orth\_range}{1323}]\label{prop:orth}
+The operator $A - P$ on $D$ is closable with dissipative closure $T := \overline{A - P}$, and:
+\begin{enumerate}
+  \item $\langle v, x - T x\rangle = 0$ for every $x \in \cD(T)$;
+  \item for every $w \in \cH_2$, $\bigl(\forall x \in \cD(T),\ \langle w, x - T x\rangle = 0\bigr)$
+    if and only if $w \in \C v$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Closability and dissipativity follow from Lemmas~\ref{lem:trunc}(2), \ref{lem:coercive}(2), and
+\ref{lem:closable} with Proposition~\ref{prop:ops}. For~(1) and $u \in D$, Lemma~\ref{lem:boundary}
+and the bounds $|v_{2M+2}| \le |v_{2M+1}| = 2^{-M}$ and $|(A u)_m| \le \|A u\|$ yield
+\[
+  \left|\sum_{n=0}^{2M + 1} \overline{v_n}\,\bigl(u - (A - P) u\bigr)_n\right|
+  \le 2\,\|A u\|\,2^{-M} \xrightarrow[M \to \infty]{} 0,
+\]
+so $\langle v, u - (A - P) u\rangle = 0$ on $D$. Because
+$\{(p_1, p_2) \in \cH_2 \times \cH_2 : \langle v, p_1 - p_2\rangle = 0\}$ is closed and contains
+$\cG(A - P)$, it contains $\overline{\cG(A - P)} = \cG(T)$, giving~(1).
+
+For~(2), if $w = c v$ then $\langle w, x - T x\rangle = \overline{c}\,\langle v, x - T x\rangle = 0$
+by~(1). Conversely, if $\langle w, x - T x\rangle = 0$ for all $x \in \cD(T)$, testing on
+$e_n \in D \subseteq \cD(T)$ and using $\langle w, e_n\rangle = \overline{w_n}$,
+$\langle w, A e_n\rangle = -\overline{(A_{\mathrm{raw}} w)_n}$, and
+$\langle w, P e_n\rangle = \overline{(P_{\mathrm{raw}} w)_n}$ (as in Proposition~\ref{prop:ops})
+yields $w_n + (A_{\mathrm{raw}} w)_n + (P_{\mathrm{raw}} w)_n = 0$ for all $n \in \N$, so
+$w = w_0 v$ by Lemma~\ref{lem:kernel}(2).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+On $\cH_2 = \ell^2(\N, \C)$, Propositions~\ref{prop:ops} and~\ref{prop:orth} and
+Lemma~\ref{lem:kernel}(1) give~(1)--(3). If $x - T x = v$ for some $x \in \cD(T)$, then
+Proposition~\ref{prop:orth}(1) forces $\langle v, v\rangle = 0$, contradicting $v \ne 0$; hence
+$I - T$ is not surjective, and Proposition~\ref{prop:stability}(2) extends non-surjectivity to
+$\mu I - T$ for every $\mu \in \C$ with $\mathrm{Re}\,\mu > 0$, giving~(4). Applying
+Lemma~\ref{lem:unitary} to the unitary lift \leandecl{uliftHilbert}{482} transports $(\cH_2, A, P, v)$
+into any type universe, proving \leandecl{exists\_unbounded\_strong\_sum\_not\_max\_dissipative}{1985};
+specializing to $\mu = 1$ proves \leandecl{mathoverflow\_273725}{2124}.
+\end{proof}
+
+\section{Proof of the Relative-Bound Companion (Theorem~\ref{thm:relbound})}\label{sec:relbound}
+
+\begin{proof}[Proof of Theorem~\ref{thm:relbound}]
+By Lemmas~\ref{lem:coercive}(2) and~\ref{lem:closable}, $A - P$ is closable with dissipative
+closure $T := \overline{A - P}$. By Proposition~\ref{prop:stability}(2), it suffices to find a real
+$\lambda > 0$ such that $\lambda I - T : \cD(T) \to \cH$ is surjective.
+
+\emph{Step~1 (Surjectivity from dissipative adjoint).} If $G$ is densely defined, closed, and
+dissipative with $G^*$ also dissipative, then $\lambda I - G$ is surjective for every real
+$\lambda > 0$. Indeed, $W := \mathrm{ran}(\lambda I - G)$ is closed: if
+$u_n = \lambda x_n - G x_n \to z$, Lemma~\ref{lem:coercive}(1) gives
+$\lambda\|x_m - x_n\| \le \|u_m - u_n\|$, so $x_n \to x_0$ and $G x_n \to \lambda x_0 - z$, placing
+$z = \lambda x_0 - G x_0 \in W$ by closedness of $G$. Moreover, any $w \in W^\perp$ satisfies
+$\langle \lambda w, x\rangle = \langle w, G x\rangle$ on $\cD(G)$, hence $w \in \cD(G^*)$ with
+$G^* w = \lambda w$, and Lemma~\ref{lem:coercive}(1) for $G^*$ gives
+$\lambda\|w\| \le \|\lambda w - G^* w\| = 0$; thus $W = (W^\perp)^\perp = \cH$.
+
+\emph{Step~2 (Inexact Neumann iteration on a core).} Suppose $D \subseteq \cD(G) \cap \cD(B)$ with
+$(A - P) x = G x + B x$ and $\|B x\| \le a\|G x\| + b\|x\|$ on $D$ ($0 \le a < 1$, $b \ge 0$), where
+$G$ is closed and dissipative, $\overline{G|_D} = G$, and $\lambda I - G$ is surjective for all
+$\lambda > 0$. Set $\lambda := \frac{b + 1}{1 - a} + 1 > 0$ and $q := a + b/\lambda \in [0, 1)$. For
+every $x \in D$ and $w := \lambda x - G x$, Lemma~\ref{lem:coercive}(1) gives
+$\lambda\|x\| \le \|w\|$, while $\|w\|^2 = \lambda^2\|x\|^2 + \|G x\|^2 -
+2\lambda\,\mathrm{Re}\langle x, G x\rangle \ge \|G x\|^2$ yields $\|G x\| \le \|w\|$ (capturing the
+full Hilbert-space threshold $a < 1$), so
+\begin{equation}\label{eq:qbound}
+  \|B x\| \le a\|G x\| + b\|x\| \le q\,\|\lambda x - G x\| \qquad (x \in D).
+\end{equation}
+Since $\lambda I - G$ is surjective and $\overline{G|_D} = G$, the subspace
+$V := (\lambda I - G)(D)$ is dense in $\cH$: writing $z = \lambda x_G - G x_G$ and picking
+$u \in D$ with $\max(\|x_G - u\|, \|G x_G - G u\|) < \varepsilon/(\lambda + 1)$ yields
+$\|z - (\lambda u - G u)\| < \varepsilon$.
+
+Given $y \in \cH$ and $\varepsilon > 0$, put $\delta_k := (\varepsilon/8) 2^{-k}$ and choose
+$u_k \in D$ recursively so that $e_0 := (\lambda u_0 - G u_0) - y$ and
+$e_{k+1} := (\lambda u_{k+1} - G u_{k+1}) - B u_k$ satisfy $\|e_k\| < \delta_k$. With
+$r := \max(q, 1/2) \in [0, 1)$, induction via \eqref{eq:qbound} shows
+$\|B u_k\| \le r^{k+1}\bigl(\|y\| + (k + 1)\tfrac{\varepsilon}{4}\bigr)$ for all $k \ge 0$. For
+$s_N := \sum_{k=0}^N u_k \in D$, telescoping gives
+$(\lambda s_N - (A - P) s_N) - y = \sum_{k=0}^N e_k - B u_N$; since
+$\sum_{k=0}^N \delta_k \le \varepsilon/4$ and
+$r^{N+1}\bigl(\|y\| + (N + 1)\tfrac{\varepsilon}{4}\bigr) \to 0$, choosing $N$ large yields
+$\|(\lambda s_N - (A - P) s_N) - y\| < \varepsilon$. Thus $(\lambda I - (A - P))(D)$ is dense: for
+any $y \in \cH$, choosing $x_n \in D$ with $\|y_n - y\| < 2^{-n}$ for
+$y_n := \lambda x_n - (A - P) x_n$, Lemma~\ref{lem:coercive}(1) makes $(x_n)$ Cauchy with limit
+$x_\infty \in \cH$ and $(A - P) x_n \to \lambda x_\infty - y$, so $x_\infty \in \cD(T)$ and
+$\lambda x_\infty - T x_\infty = y$.
+
+\emph{Step~3 (Conclusion).} Both $A$ (since $-A = A^*$) and $P = P^*$ are closed. If $P$ is
+$A$-bounded on $D$ with relative bound $a < 1$, apply Steps~1--2 to $G := A$ ($G^* = -A$, both
+conservative) and $B := -P$. If $A$ is $P$-bounded on $D$ with relative bound $a < 1$, apply
+Steps~1--2 to $G := -P$ ($G^* = G$ dissipative, $\overline{(-P)|_D} = -P$) and $B := A$. This
+completes \leandecl{strong\_sum\_max\_dissipative\_of\_rel\_bounded}{1488}.
+\end{proof}
+
+\section{Concluding Remarks and Lean~4 Formalization}\label{sec:remarks}
+
+\begin{remark}[Boundary flux and non-dissipativity of $T^*$]\label{rem:flux}
+Since $z_k(v) = -2^{-k}$, both sides of \eqref{eq:flux} equal
+$3\sum_{k=0}^M 4^{-k} = 4(1 - 4^{-(M+1)}) = \frac{1}{2} b_M 4^{-M}$ for every $M \ge 0$; as
+$M \to \infty$, the total dissipation $\frac{8}{3} + \frac{4}{3} = 4$ matches the asymptotic flux
+$4$ across the severed blocks $A_M$. Equivalently, Proposition~\ref{prop:orth}(1) gives
+$v \in \cD(T^*) \setminus (\cD(A) \cup \cD(P))$ with $T^* v = v$ and
+$\mathrm{Re}\langle v, T^* v\rangle = 8/3 > 0$, so $T^*$ is not dissipative and extends
+$(-A - P)|_D$ strictly, while $T$ is strictly smaller than every maximally dissipative extension
+guaranteed by Phillips~\cite[Theorem~1.1.2]{Phillips1959}.
+\end{remark}
+
+\begin{remark}[Strict positivity, polynomial growth, and higher deficiency]\label{rem:variants}
+\leavevmode
+\begin{enumerate}
+  \item \emph{Strictly positive $P \ge c I$.} For any $c > 0$, replacing $P$ by $P_c := P + c I$
+    gives $I - \overline{A - P_c} = (1 + c) I - T$, which remains non-surjective by
+    Theorem~\ref{thm:main}(4) while $P_c = P_c^* \ge c I$ has a strictly positive spectral gap.
+  \item \emph{Polynomial growth $O(k^{2\alpha})$ for every $\alpha > 1/2$.} Setting
+    $v_{2k} := (k + 1)^{-\alpha}$, $v_{2k+1} := i(k + 1)^{-\alpha}$,
+    $S_k := 3\sum_{j=0}^k (j + 1)^{-2\alpha}$ ($S_{-1} := 0$),
+    $a_k := 1 + (k + 1)^{2\alpha} S_{k-1}$, $d_k := a_k + 1$, and
+    $b_k := (k + 1)^\alpha (k + 2)^\alpha S_k$ gives $(I + A_{\mathrm{raw}} + P_{\mathrm{raw}}) v = 0$
+    and vanishing boundary pairing \eqref{eq:boundary}, with
+    $a_k, d_k, b_k \sim 3\zeta(2\alpha)\,k^{2\alpha}$ (arbitrarily close to linear growth; rational
+    with $b_k \sim \frac{\pi^2}{2} k^2$ at $\alpha = 1$).
+  \item \emph{Higher deficiency and failure of relative bounds.} Taking the $\ell^2$-direct sum of
+    $m \in \N_{\ge 1} \cup \{\aleph_0\}$ copies yields $\dim(\mathrm{ran}(I - T))^\perp = m$. In our
+    model neither branch of Theorem~\ref{thm:relbound} holds for any $a > 0$: for $k \ge 1$,
+    $\|P e_{2k}\| \ge a_k^2 \gg b_{k-1} = \|A e_{2k}\|$, while $\xi_k := d_k e_{2k} + i a_k e_{2k+1}
+    \in D$ satisfies $P \xi_k = 0$ and $\|A \xi_k\|/\|\xi_k\| \ge a_k b_k/(\sqrt{2}\,d_k) \to \infty$
+    (contrast also the analytic-vector and commutator criteria of
+    Nelson~\cite[Lemma~5.1]{Nelson1964}, Okazawa~\cite{Okazawa1975}, Kato~\cite[Chapter~IX]{Kato1995},
+    and Arendt et al.~\cite[Chapter~3]{Arendt2011}). Characterizing the strong limit of the Trotter
+    products $(e^{tA/n} e^{-tP/n})^n$ among maximally dissipative extensions of $T$ remains a
+    natural open problem.
+\end{enumerate}
+\end{remark}
+
+\subsection{Structure of the Lean~4 formalization}
+All results of Sections~\ref{sec:general}--\ref{sec:relbound} are formalized in the 2{,}170-line
+module \texttt{Mathoverflow273725.lean} (namespace \texttt{Mathoverflow273725}), importing only the
+two modules \texttt{Mathlib.Analysis.\allowbreak InnerProductSpace.\allowbreak LinearPMap} and
+\texttt{Mathlib.Analysis.\allowbreak InnerProductSpace.\allowbreak l2Space}. Table~\ref{tab:lean} records
+the five parts of the file; machine-checked \texttt{\#print axioms} guards (lines~2147--2170)
+confirm that all three universe-polymorphic public theorems depend strictly on \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}, with zero \texttt{sorry}, zero \texttt{decide}
+or {\let\_\leandus\texttt{native\_decide}}, and zero heartbeat overrides.
+
+\begin{table}[ht]
+\centering
+\caption{Architecture of \texttt{Mathoverflow273725.lean} (2{,}170 lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+\toprule
+Lines & Component & Principal Lean declarations \\
+\midrule
+51--514 & Dissipativity, right-half-plane stability, unitary universe lift &
+  {\let\_\leandus\texttt{closable\_and\_dissipative\_of\_dissipative},
+  \texttt{re\_mul\_norm\_le\_of\_dissipative},
+  \texttt{surjective\_ball\_of\_surjective\_dissipative},
+  \texttt{surjective\_right\_half\_plane\_iff}, \texttt{conjPMap},
+  \texttt{conjPMap\_adjoint}, \texttt{conjPMap\_closure}, \texttt{uliftHilbert}} \\[3pt]
+515--1072 & Staggered $2 \times 2$ block operators $P, A$ on $\ell^2(\N, \C)$ and common core &
+  {\let\_\leandus\texttt{aCoeff}, \texttt{dCoeff}, \texttt{bCoeff}, \texttt{coeff\_identities},
+  \texttt{zBlock}, \texttt{rawP}, \texttt{rawA}, \texttt{truncLp}, \texttt{opP}, \texttt{opA},
+  \texttt{dense\_core}, \texttt{opP\_nonneg}, \texttt{opP\_selfAdjoint},
+  \texttt{opA\_skewAdjoint}, \texttt{opA\_unbounded}, \texttt{opP\_unbounded},
+  \texttt{opP\_core}, \texttt{opA\_core}, \texttt{diff\_dissipative}} \\[3pt]
+1073--1479 & Deficiency vector $v$, boundary telescoping, 1D kernel &
+  {\let\_\leandus\texttt{defSeq}, \texttt{defVec}, \texttt{defVec\_ne\_zero},
+  \texttt{defVec\_norm\_sq}, \texttt{defSeq\_formal\_kernel},
+  \texttt{eq\_smul\_defSeq\_of\_formal\_kernel}, \texttt{partial\_sum\_boundary},
+  \texttt{defVec\_orth\_range}} \\[3pt]
+1480--1976 & Classical relative-bound sufficiency criterion (Theorem~\ref{thm:relbound}) &
+  {\let\_\leandus\texttt{strong\_sum\_max\_dissipative\_of\_rel\_bounded}} \\[3pt]
+1977--2170 & Universe-polymorphic main counterexample and axiom audits &
+  {\let\_\leandus\texttt{exists\_unbounded\_strong\_sum\_not\_max\_dissipative},
+  \texttt{mathoverflow\_273725}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{13}
+
+\bibitem{Arendt2011}
+W.~Arendt, C.~J.~K. Batty, M.~Hieber, and F.~Neubrander, \emph{Vector-Valued Laplace Transforms and
+Cauchy Problems}, 2nd~ed., Monogr.\ Math., vol.~96, Birkh\"auser/Springer, Basel, 2011,
+\texttt{doi:10.1007/978-3-0348-0087-7}.
+
+\bibitem{Chernoff1974}
+P.~R. Chernoff, \emph{Product Formulas, Nonlinear Semigroups, and Addition of Unbounded Operators},
+Mem.\ Amer.\ Math.\ Soc., no.~140, Providence, RI, 1974, \texttt{doi:10.1090/memo/0140}.
+
+\bibitem{EngelNagel2000}
+K.-J. Engel and R.~Nagel, \emph{One-Parameter Semigroups for Linear Evolution Equations}, Grad.\
+Texts in Math., vol.~194, Springer-Verlag, New York, 2000, \texttt{doi:10.1007/b97696}.
+
+\bibitem{Gustafson1966}
+K.~Gustafson, \emph{A perturbation lemma}, Bull.\ Amer.\ Math.\ Soc.\ \textbf{72} (1966), no.~2,
+334--339, \texttt{doi:10.1090/S0002-\allowbreak 9904-1966-11521-5}.
+
+\bibitem{HenriquesMO273725}
+A.~Henriques, \emph{Contraction semigroup on Hilbert space}, MathOverflow question 273725, asked
+July~5, 2017 (edited February~3, 2020), \url{https://mathoverflow.net/questions/273725}.
+
+\bibitem{Kato1995}
+T.~Kato, \emph{Perturbation Theory for Linear Operators}, Classics in Math., Springer-Verlag,
+Berlin, 1995, \texttt{doi:10.1007/978-3-642-66282-9}.
+
+\bibitem{LumerPhillips1961}
+G.~Lumer and R.~S. Phillips, \emph{Dissipative operators in a Banach space}, Pacific J.\ Math.\
+\textbf{11} (1961), no.~2, 679--698, \texttt{doi:10.2140/pjm.1961.11.679}.
+
+\bibitem{Nelson1964}
+E.~Nelson, \emph{Feynman integrals and the Schr\"odinger equation}, J.\ Math.\ Phys.\ \textbf{5}
+(1964), no.~3, 332--343, \texttt{doi:10.1063/1.1704124}.
+
+\bibitem{Okazawa1975}
+N.~Okazawa, \emph{Remarks on linear $m$-accretive operators in a Hilbert space}, J.\ Math.\ Soc.\
+Japan \textbf{27} (1975), no.~1, 160--165, \texttt{doi:10.2969/jmsj/02710160}.
+
+\bibitem{Phillips1959}
+R.~S. Phillips, \emph{Dissipative operators and hyperbolic systems of partial differential
+equations}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{90} (1959), no.~2, 193--254,
+\texttt{doi:10.1090/S0002-9947-1959-0104919-1}.
+
+\bibitem{ReedSimon1975}
+M.~Reed and B.~Simon, \emph{Methods of Modern Mathematical Physics.~II: Fourier Analysis,
+Self-Adjointness}, Academic Press, New York--London, 1975, ISBN~978-0-12-585002-5.
+
+\bibitem{Schmuedgen2012}
+K.~Schm\"udgen, \emph{Unbounded Self-adjoint Operators on Hilbert Space}, Grad.\ Texts in Math.,
+vol.~265, Springer, Dordrecht, 2012, \texttt{doi:10.1007/978-94-007-4753-1}.
+
+\bibitem{Trotter1959}
+H.~F. Trotter, \emph{On the product of semi-groups of operators}, Proc.\ Amer.\ Math.\ Soc.\
+\textbf{10} (1959), no.~4, 545--551, \texttt{doi:10.1090/S0002-9939-1959-0108732-6}.
+
+\end{thebibliography}
+
+\end{document}
